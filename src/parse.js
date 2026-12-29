@@ -81,6 +81,11 @@ export const DefaultAttrMatchers = ['=', '|=', '~=', '^=', '*=', '$='];
 */
 export const parse = (arg, options = {}) => {
 	const tokens = typeof arg === 'string' ? tokenize(arg) : arg;
+	return parseTokens(tokens, options, true);
+};
+
+// Only the actual end of input permits an implicit closing bracket.
+const parseTokens = (tokens, options, at_eof) => {
 	let tok;
 
 	/* Extensions */
@@ -490,10 +495,10 @@ export const parse = (arg, options = {}) => {
 				Allow unclosed attribute selector
 				if we've reached the end of input
 			 */
-			if (!tok) {
+			if (!tok && at_eof) {
 				return node;
 			}
-			if (tok.type === Tokens.BracketClose) {
+			if (tok?.type === Tokens.BracketClose) {
 				node.end = tok.end;
 				tok = next();
 				return node;
@@ -584,7 +589,11 @@ export const parse = (arg, options = {}) => {
 					let syntax =
 						syntaxes[(is_actually_pseudo_elem ? '::' : ':') + node.identifier];
 					if (syntax && syntax !== Syntax.None) {
-						node.argument = Argument(node.argument, syntax);
+						node.argument = Argument(
+							node.argument,
+							syntax,
+							at_eof && fn_depth > 0
+						);
 					}
 
 					if (!tok && fn_depth) {
@@ -602,7 +611,7 @@ export const parse = (arg, options = {}) => {
 		Consume a pseudo-class argument according to
 		the provided syntax.
 	*/
-	function Argument(tokens, syntax = Syntax.None) {
+	function Argument(tokens, syntax, reaches_eof) {
 		if (typeof syntax === 'function') {
 			return syntax(tokens);
 		}
@@ -611,7 +620,7 @@ export const parse = (arg, options = {}) => {
 				// TODO: can we get away with
 				// just consuming a SelectorList()
 				// on the current token stream?
-				return parse(tokens, options);
+				return parseTokens(tokens, options, reaches_eof);
 			case Syntax.AnPlusB:
 				// TODO: same as Syntax.SelectorList above
 				return AnPlusB(tokens);

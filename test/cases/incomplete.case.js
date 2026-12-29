@@ -15,14 +15,18 @@ export default [
 		serialize: '[attr=val]'
 	},
 
-	/*
-		...but not all closed constructs
-		TODO: this currently passes (incorrectly)
-	 */
-	// {
-	// 	selector: ':is([attr=val)',
-	// 	tokenize: /TODO/
-	// }
+	{
+		selector: ':is([attr=val',
+		serialize: ':is([attr=val])'
+	},
+	{
+		selector: ':is([attr=val)',
+		parse: /Unclosed attribute selector/
+	},
+	{
+		selector: ':is(:not([attr))',
+		parse: /Unclosed attribute selector/
+	},
 
 	/*
 		Weird commas
